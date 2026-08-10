@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Animated Love Card (Arabic message) — Protected</title>
+<style>
+  :root{
+    --bg:#fff0f6;
+    --card:#ffffff;
+    --accent:#ff3b6f;
+    --text:#333;
+    --muted:#5b5b5b;
+    --shadow: 0 10px 30px rgba(0,0,0,0.12);
+    --radius:18px;
+    --word-stagger: 0.08s;
+    --loader-bg: linear-gradient(180deg,#fff4f9 0%, #ffeef6 100%);
+  }
+
+  html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;background:var(--loader-bg);}
+  body{display:flex;align-items:center;justify-content:center;padding:0 16px;min-height:100vh;}
+
+/* ===== Password overlay (initial) ===== */
+.pw-overlay{
+  position:fixed;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background: rgba(255,246,250,0.98);
+  z-index:100;
+  padding:24px;
+}
+.pw-card{
+  width:min(520px,96%);
+  background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,255,255,0.9));
+  border-radius:14px;
+  padding:28px;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.12);
+  text-align:center;
+}
+.pw-title{ font-size:22px; color:var(--accent); margin-bottom:8px; font-weight:600; }
+.pw-desc{ color:var(--text); margin-bottom:18px; }
+.pw-input{
+  width:100%; max-width:360px;
+  padding:12px 14px;
+  border-radius:10px;
+  border:1px solid rgba(0,0,0,0.08);
+  font-size:16px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+}
+.pw-row{ display:flex; gap:10px; justify-content:center; margin-top:12px; }
+.pw-submit{
+  padding:10px 16px;
+  background: linear-gradient(90deg,#ff6b9a,#ff3b6f);
+  color:#fff; border:0; border-radius:999px; cursor:pointer; font-weight:600;
+  box-shadow:0 8px 20px rgba(255,59,111,0.14);
+}
+.pw-submit:active{ transform:translateY(1px); }
+.pw-error{ color:#b23; margin-top:10px; min-height:20px; }
+
+/* ===== Loader overlay ===== */
+.loader-overlay{
+  position:fixed;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background: rgba(255,246,250,0.96);
+  z-index:60;
+  transition: opacity 520ms cubic-bezier(.2,.9,.2,1), visibility 520ms;
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+  overflow:hidden;
+}
+.loader-overlay.hidden{
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+.loader-content{
+  text-align:center;
+  padding:28px;
+  border-radius:14px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.8));
+  box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+  transform:translateY(0);
+  transition: transform 420ms ease, opacity 420ms ease;
+}
+.loader-overlay.hidden .loader-content{
+  transform: translateY(10px);
+  opacity:0;
+}
+
+/* big decorative hearts in loader */
+.loader-hearts{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+}
+.loader-hearts .lh{
+  position:absolute;
+  width:72px;
+  height:72px;
+  bottom:-8%;
+  transform: rotate(-45deg);
+  background:linear-gradient(135deg,#ff92b6,#ff4b82);
+  border-radius:10px 10px 0 0;
+  box-shadow:0 12px 30px rgba(255,75,130,0.18);
+  opacity:0.95;
+  animation: loaderFloat var(--dur,8s) linear infinite;
+  will-change:transform,opacity;
+}
+.loader-hearts .lh::before, .loader-hearts .lh::after{
+  content:""; position:absolute; width:72px; height:72px; background:inherit; border-radius:50%; top:-36px; left:0;
+}
+.loader-hearts .lh::after{ left:36px; top:0; }
+.loader-hearts .lh:nth-child(1){ left:8%; --dur:10s; animation-delay:0s; --drift:40px; transform:scale(.95) rotate(-45deg); }
+.loader-hearts .lh:nth-child(2){ left:24%; --dur:12s; animation-delay:0.8s; --drift:-40px; transform:scale(.9) rotate(-45deg); }
+.loader-hearts .lh:nth-child(3){ left:42%; --dur:14s; animation-delay:0.2s; --drift:80px; transform:scale(1.05) rotate(-45deg); }
+.loader-hearts .lh:nth-child(4){ left:60%; --dur:11s; animation-delay:0.4s; --drift:-60px; transform:scale(.9) rotate(-45deg); }
+.loader-hearts .lh:nth-child(5){ left:78%; --dur:13s; animation-delay:0.6s; --drift:52px; transform:scale(.95) rotate(-45deg); }
+
+@keyframes loaderFloat{
+  0%{ transform: translateY(0) rotate(-45deg) scale(.96); opacity:0; }
+  10%{ opacity:0.94;}
+  50%{ opacity:1; }
+  100%{ transform: translateY(-110vh) rotate(-45deg) translateX(var(--drift,20px)) scale(1); opacity:0; }
+}
+
+/* Loader title + button */
+.loader-title{
+  font-size:28px;
+  color:var(--accent);
+  margin:6px 0 6px;
+  font-weight:600;
+}
+.loader-desc{ color:var(--text); margin:8px 0 18px; font-size:16px; }
+.show-button{
+  appearance:none;
+  border:0;
+  background: linear-gradient(90deg,#ff6b9a,#ff3b6f);
+  color:white;
+  padding:12px 22px;
+  font-size:16px;
+  border-radius:999px;
+  cursor:pointer;
+  box-shadow: 0 8px 18px rgba(255,59,111,0.16);
+  transition: transform 220ms ease, box-shadow 220ms ease, opacity 200ms;
+  font-weight:600;
+}
+.show-button:hover{ transform: translateY(-4px); box-shadow: 0 14px 30px rgba(255,59,111,0.18); }
+.show-button:active{ transform: translateY(-2px) scale(.994); }
+.show-button.pulse{ animation: btnPulse 1600ms ease-in-out infinite; }
+@keyframes btnPulse{ 0%{ transform: scale(1); } 50%{ transform: scale(1.03); } 100%{ transform: scale(1); } }
+.show-button:focus{ outline:3px solid rgba(255,59,111,0.14); outline-offset:4px; }
+
+/* Page root + card */
+.page-root{ width:100%; max-width:980px; margin:40px auto; padding:32px; box-sizing:border-box; }
+.card{
+  width:720px;max-width:96%;
+  background:var(--card);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:56px 48px;
+  text-align:center;position:relative;overflow:hidden;
+  transition: transform 350ms ease, box-shadow 350ms ease, opacity 420ms ease, filter 420ms ease;
+  opacity:0;
+  filter: blur(8px);
+}
+.card.revealed{ opacity:1; filter:blur(0); transform:none; transition-delay:120ms; }
+.card:hover{ transform:translateY(-8px); box-shadow: 0 18px 40px rgba(0,0,0,0.16); }
+
+.hearts-layer{ position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:1; }
+.heart{ position:absolute; bottom:-10%; width:48px; height:48px; transform:translateX(0) rotate(-45deg) scale(0.95); background:linear-gradient(135deg,#ff7aa8 0%, #ff3b6f 100%); border-radius:8px 8px 0 0; box-shadow:0 6px 18px rgba(255,59,111,0.18); opacity:0.95; will-change: transform, opacity; animation: float var(--dur,14s) linear infinite, sway var(--durS,4s) ease-in-out infinite; left: calc(var(--left,50%) - 24px); animation-delay: var(--delay, 0s); }
+.heart::before, .heart::after{ content:""; position:absolute; width:48px; height:48px; background:inherit; border-radius:50%; top:-24px; left:0; }
+.heart::after{ left:24px; top:0; }
+
+@keyframes float{
+  0%{ transform: translateY(0) rotate(-45deg) translateX(0) scale(0.95); opacity:0; }
+  6%{ opacity:0.9; }
+  50%{ opacity:0.95; }
+  90%{ opacity:0.6; }
+  100%{ transform: translateY(-135vh) rotate(-45deg) translateX(var(--drift,20px)) scale(1); opacity:0; }
+}
+@keyframes sway{
+  0%{ transform: translateY(var(--ty,0)) rotate(-45deg) translateX(0) scale(0.98); }
+  50%{ transform: translateY(var(--ty,0)) rotate(-45deg) translateX(var(--sway,22px)) scale(1); }
+  100%{ transform: translateY(var(--ty,0)) rotate(-45deg) translateX(0) scale(0.98); }
+}
+
+/* central heart pop (paused) */
+.heart-svg{ width:120px; height:120px; margin:6px auto 10px; display:block; transform-origin:center; animation: pop-in 720ms ease-out 1 forwards; opacity:0; animation-play-state:paused; }
+@keyframes pop-in { 0%{ transform: scale(0.88); opacity:0; } 60%{ transform: scale(1.04); opacity:1; } 100%{ transform: scale(1); opacity:1; } }
+
+/* Message area (Arabic) */
+.title{ font-size:40px; color:var(--accent); margin:6px 0 6px; letter-spacing:.4px; }
+.subtitle{ color:var(--text); font-size:18px; margin:0 0 18px; }
+.message{
+  font-size:20px; color:var(--muted); line-height:1.9; max-width:640px; margin:10px auto 6px; display:inline-block; text-align:center;
+  direction:rtl; unicode-bidi:embed;
+}
+.message .word{ display:inline-block; opacity:0; transform: translateY(12px); will-change: transform, opacity; margin:0 4px; animation: word-in 560ms cubic-bezier(.2,.9,.2,1) forwards; animation-delay: var(--delay, 0s); animation-play-state:paused; }
+@keyframes word-in { 0% { opacity:0; transform: translateY(12px); } 60% { opacity:1; transform: translateY(-4px); } 100% { opacity:1; transform: translateY(0); } }
+.card.revealed .heart-svg{ animation-play-state:running; }
+.card.revealed .message .word{ animation-play-state:running; }
+
+/* small signature */
+.from{ margin-top:18px; font-size:16px; color:#777; }
+
+/* ===== Tap heart style ===== */
+.tap-heart {
+  position: fixed;
+  width:44px;
+  height:44px;
+  left: 0;
+  top: 0;
+  transform: translate(-50%,-50%) rotate(-45deg) scale(0.95);
+  background: linear-gradient(135deg,#ff7aa8,#ff3b6f);
+  border-radius:8px 8px 0 0;
+  box-shadow:0 8px 20px rgba(255,59,111,0.18);
+  opacity:1;
+  pointer-events:none;
+  z-index:9999;
+  will-change: transform, opacity;
+  animation: tapFloat var(--dur,1200ms) cubic-bezier(.2,.9,.2,1) forwards, tapSway var(--durS,900ms) ease-in-out forwards;
+}
+.tap-heart::before, .tap-heart::after{ content:""; position:absolute; width:44px; height:44px; background:inherit; border-radius:50%; top:-22px; left:0; }
+.tap-heart::after{ left:22px; top:0; }
+@keyframes tapFloat{ to{ transform: translate(-50%,-160%) translateX(var(--drift,0px)) rotate(-45deg) scale(1.05); opacity:0; } }
+@keyframes tapSway{ 0%{ transform: translate(-50%,-50%) translateX(0) rotate(-45deg) scale(0.95); } 50%{ transform: translate(-50%,-90%) translateX(var(--sway,14px)) rotate(-45deg) scale(1.02); } 100%{ transform: translate(-50%,-160%) translateX(0) rotate(-45deg) scale(1.05); } }
+.tap-heart.fadeout{ opacity:0; transition: opacity 300ms; }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .loader-hearts .lh, .loader-overlay, .heart, .card, .heart-svg, .message .word, .show-button, .tap-heart, .pw-card { animation: none !important; transition: none !important; transform: none !important; opacity:1 !important; }
+  .heart{ bottom:6%; }
+}
+
+/* Responsive */
+@media (max-width:480px){
+  .card{padding:28px}
+  .title{font-size:28px}
+  .heart-svg{width:86px;height:86px}
+  .message{font-size:18px}
+  .loader-content{ padding:20px; }
+  .loader-title{ font-size:22px; }
+  .pw-card{ padding:18px; }
+}
+</style>
+</head>
+<body>
+  <!-- Password overlay (initial) -->
+  <div class="pw-overlay" id="pwOverlay" role="dialog" aria-modal="true" aria-label="Enter password">
+    <div class="pw-card" role="document">
+      <div class="pw-title">Enter code</div>
+      <div class="pw-desc">Please enter your code to open the little gift</div>
+      <input id="pwInput" class="pw-input" type="password" inputmode="text" aria-label="Password" autocomplete="off" placeholder="Enter code" />
+      <div class="pw-row">
+        <button id="pwSubmit" class="pw-submit" aria-label="Submit code">Submit</button>
+      </div>
+      <div class="pw-error" id="pwError" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- Loader overlay with hearts and button (hidden until password correct) -->
+  <div class="loader-overlay hidden" id="loader" role="dialog" aria-modal="true" aria-label="Loading hearts" aria-hidden="true">
+    <div class="loader-hearts" aria-hidden="true">
+      <div class="lh"></div><div class="lh"></div><div class="lh"></div><div class="lh"></div><div class="lh"></div>
+    </div>
+
+    <div class="loader-content" role="document">
+      <div class="loader-title">A little surprise</div>
+      <div class="loader-desc" id="loaderDesc">open ur little giftttt🥹💗</div>
+      <button id="showGiftBtn" class="show-button pulse" aria-label="See your gift">See your gift</button>
+    </div>
+  </div>
+
+  <!-- Page root containing the card -->
+  <main class="page-root" id="pageRoot" aria-hidden="true">
+    <div class="card" id="card" role="article" aria-label="Animated love card with Arabic message">
+      <div class="hearts-layer" aria-hidden="true">
+        <div class="heart" style="--left:8%; --dur:18s; --delay:0s; --drift:40px;"></div>
+        <div class="heart" style="--left:24%; --dur:15s; --delay:2s; --drift:-24px;"></div>
+        <div class="heart" style="--left:40%; --dur:20s; --delay:5s; --drift:60px;"></div>
+        <div class="heart" style="--left:60%; --dur:16s; --delay:1s; --drift:-30px;"></div>
+        <div class="heart" style="--left:76%; --dur:14s; --delay:4s; --drift:22px;"></div>
+        <div class="heart" style="--left:90%; --dur:22s; --delay:3s; --drift:-50px;"></div>
+      </div>
+
+      <!-- Central decorative heart -->
+      <svg class="heart-svg" viewBox="0 0 32 29" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" role="img" aria-label="Heart">
+        <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#ff7aa8"/><stop offset="1" stop-color="#ff3b6f"/></linearGradient></defs>
+        <path d="M23.6 2.6c-2.2 0-4.1 1.2-5.1 3-1-1.8-2.9-3-5.1-3C7 2.6 4 5.6 4 9.6c0 6 12 13.8 12 13.8s12-7.8 12-13.8c0-4-2.9-7-6.4-7z" fill="url(#g)"/>
+        <path d="M16 26.7s-10.9-6.9-10.9-13.1C5.1 6.9 8 4 11.4 4c2.2 0 4.1 1.2 5.1 3 1-1.8 2.9-3 5.1-3C24.1 4 27 6.9 27 9.6c0 6.2-11 13.1-11 13.1z" fill="#fff" opacity="0.06"/>
+      </svg>
+
+      <h1 class="title">To My Love</h1>
+      <p class="subtitle">A little note from my heart to yours</p>
+
+      <p class="message" id="animatedMessage" aria-live="polite" lang="ar">
+        <!-- JavaScript will populate words here with staggered animation -->
+      </p>
+
+      <p class="from">With all my heart — [Sue]</p>
+    </div>
+  </main>
+
+<script>
+  // ---- Configuration ----
+  // Exact password required (note: checked client-side only)
+  const CORRECT_PASSWORD = "7\\8\\2026"; // user-provided string with backslashes
+
+  // Arabic message (exact)
+  const messageText = "عرفتك من ايام قليله بالصدفه و دي احلى صدفه في حياتي دي حاجه بسيطه مني ليك عشان لما تشوفها تفتكرني حبيتك وحبيت كل فصيله فيك وعايزاك تعرف اني هفضل احبك love you forever 💗💗💗";
+  // ---- Populate message words (staggered) ----
+  const container = document.getElementById('animatedMessage');
+  const words = messageText.split(' ');
+  words.forEach((w, i) => {
+    const span = document.createElement('span');
+    span.className = 'word';
+    span.textContent = w + (i < words.length - 1 ? ' ' : '');
+    const delay = (i * 0.08).toFixed(2) + 's';
+    span.style.setProperty('--delay', delay);
+    container.appendChild(span);
+  });
+
+  // ---- Elements ----
+  const pwOverlay = document.getElementById('pwOverlay');
+  const pwInput = document.getElementById('pwInput');
+  const pwSubmit = document.getElementById('pwSubmit');
+  const pwError = document.getElementById('pwError');
+
+  const loader = document.getElementById('loader');
+  const showBtn = document.getElementById('showGiftBtn');
+  const pageRoot = document.getElementById('pageRoot');
+  const card = document.getElementById('card');
+
+  // Prevent background scrolling while overlays visible initially
+  document.documentElement.style.overflow = 'hidden';
+  document.body.style.overflow = 'hidden';
+
+  // Focus initial
+  pwInput.focus();
+
+  // ---- Password check / reveal loader ----
+  function showLoaderOverlay(){
+    // Hide pw overlay
+    pwOverlay.style.display = 'none';
+    // show loader
+    loader.classList.remove('hidden');
+    loader.setAttribute('aria-hidden', 'false');
+    // move focus to show button
+    setTimeout(()=> {
+      showBtn.focus();
+    }, 120);
+  }
+
+  function handlePasswordSubmit(){
+    const val = pwInput.value || '';
+    if(val === CORRECT_PASSWORD){
+      // correct
+      pwError.textContent = '';
+      showLoaderOverlay();
+      // make overlay not modal for screen readers
+      pwOverlay.setAttribute('aria-hidden', 'true');
+    } else {
+      // wrong
+      pwError.textContent = 'Incorrect code — try again.';
+      const cardEl = document.querySelector('.pw-card');
+      cardEl.animate([
+        { transform: 'translateX(0)' },
+        { transform: 'translateX(-8px)' },
+        { transform: 'translateX(8px)' },
+        { transform: 'translateX(0)' }
+      ], { duration: 260, easing: 'ease-out' });
+      pwInput.focus();
+    }
+  }
+
+  pwSubmit.addEventListener('click', handlePasswordSubmit);
+  pwInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter') {
+      e.preventDefault();
+      handlePasswordSubmit();
+    }
+  });
+
+  // ---- Reveal card when pressing show button ----
+  function revealCard(){
+    loader.setAttribute('aria-hidden','true');
+    pageRoot.removeAttribute('aria-hidden');
+    loader.classList.add('hidden');
+
+    const onTransitionEnd = () => {
+      loader.style.display = 'none';
+      loader.removeEventListener('transitionend', onTransitionEnd);
+      // reveal card visually & start animations
+      card.classList.add('revealed');
+      // focus the card for accessibility
+      card.setAttribute('tabindex','-1');
+      card.focus();
+      setTimeout(()=> card.removeAttribute('tabindex'), 1200);
+    };
+    loader.addEventListener('transitionend', onTransitionEnd);
+  }
+
+  showBtn.addEventListener('click', revealCard);
+  showBtn.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' || e.key === ' '){
+      e.preventDefault();
+      revealCard();
+    }
+  });
+
+  // Allow Escape to skip overlays and reveal (keyboard-friendly)
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape'){
+      if(pwOverlay.style.display !== 'none'){
+        handlePasswordSubmit();
+      } else if(loader.style.display !== 'none' && loader.classList.contains('hidden') === false){
+        revealCard();
+      }
+    }
+  });
+
+  // After loader hidden, re-enable scrolling
+  loader.addEventListener('transitionend', () => {
+    if(loader.style.display === 'none' || loader.classList.contains('hidden')){
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+    }
+  });
+
+  // ---- Click-to-spawn-heart logic ----
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function createTapHeart(x, y) {
+    const heart = document.createElement('div');
+    heart.className = 'tap-heart';
+    heart.setAttribute('aria-hidden', 'true');
+    heart.style.left = x + 'px';
+    heart.style.top = y + 'px';
+    const drift = Math.floor(Math.random() * 120 - 60);
+    const sway = Math.floor(Math.random() * 28 - 14) + 'px';
+    const dur = (900 + Math.floor(Math.random() * 700)) + 'ms';
+    const durS = (700 + Math.floor(Math.random() * 500)) + 'ms';
+    heart.style.setProperty('--drift', drift + 'px');
+    heart.style.setProperty('--sway', sway);
+    heart.style.setProperty('--dur', dur);
+    heart.style.setProperty('--durS', durS);
+
+    document.body.appendChild(heart);
+
+    if (prefersReduced) {
+      setTimeout(() => {
+        heart.classList.add('fadeout');
+        setTimeout(() => heart.remove(), 350);
+      }, 600);
+    } else {
+      const removeAfter = () => {
+        heart.removeEventListener('animationend', removeAfter);
+        if (heart.parentNode) heart.remove();
+      };
+      heart.addEventListener('animationend', removeAfter);
+      setTimeout(() => { if (heart.parentNode) heart.remove(); }, 2200);
+    }
+  }
+
+  document.addEventListener('pointerdown', (e) => {
+    try { if (e.button && e.button !== 0) return; } catch (err){}
+    createTapHeart(e.clientX, e.clientY);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const x = window.innerWidth / 2;
+      const y = window.innerHeight / 2;
+      createTapHeart(x, y);
+    }
+  });
+
+  // Initial accessibility states
+  pageRoot.setAttribute('aria-hidden','true');
+
+  // Note: this is client-side password checking only (suitable for simple reveal/decoration). If you need server-side protection, tell me and I can outline a server approach.
+</script>
+</body>
+</html>
